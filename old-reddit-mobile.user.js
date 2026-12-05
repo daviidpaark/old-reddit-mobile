@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Old Reddit Mobile
 // @namespace    https://github.com/daviidpaark/old-reddit-mobile
-// @version      0.1.0
+// @version      0.1.1
 // @description  A mobile view for old.reddit.com: tap-to-open post cards with big previews, a most-visited subreddit drawer, and tap-to-collapse comment threads.
 // @author       daviidpaark
 // @match        https://old.reddit.com/*
@@ -28,6 +28,12 @@
   (document.head || document.documentElement).appendChild(themeColor);
 
   const R = ':root:root:root';
+  // Lucide icons (https://lucide.dev), ISC License
+  const svgMask = svg => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  const CHEVRON_MASK = svgMask('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>');
+  const PLUS_MASK = svgMask('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>');
+  const MINUS_MASK = svgMask('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>');
+  const MENU_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>';
 
   GM_addStyle(`
     :root {
@@ -82,8 +88,9 @@
     .side { float: none !important; width: auto !important; margin: 6px 10px !important; max-width: none !important; }
     #orm-fab {
       position: fixed; right: 14px; bottom: 18px; z-index: 2147483000;
+      display: grid; place-items: center; padding: 0;
       width: 48px; height: 48px; border-radius: 16px; border: 0;
-      background: var(--orm-overlay); color: var(--orm-accent); font-size: 20px; line-height: 48px;
+      background: var(--orm-overlay); color: var(--orm-accent);
       box-shadow: 0 2px 10px rgba(0,0,0,.5); opacity: .9;
     }
     #orm-drawer {
@@ -172,10 +179,22 @@
     .thing.link > .thumbnail img { width: 72px !important; height: auto !important; border-radius: 8px; }
 
     ${R} .thing.link > .midcol {
-      display: flex !important; align-items: center; gap: 10px; width: auto !important; min-width: 0 !important;
-      border: 1px solid var(--orm-pill) !important; border-radius: 10px; padding: 4px 10px; height: 30px; box-sizing: border-box;
+      display: flex !important; align-items: center; gap: 6px; width: auto !important; min-width: 0 !important;
+      border: 1px solid var(--orm-pill) !important; border-radius: 10px; padding: 0 8px; height: 30px; box-sizing: border-box;
     }
-    .thing.link > .midcol .arrow { margin: 0 !important; transform: scale(1.3); }
+    ${R} .thing.link > .midcol .arrow {
+      margin: 0 !important; width: 20px !important; height: 20px !important; background: none !important;
+      display: grid !important; place-items: center; color: var(--orm-dim); transform: none !important;
+    }
+    ${R} .thing.link > .midcol .arrow::before {
+      content: ''; width: 16px; height: 16px; background-color: currentColor;
+      -webkit-mask: ${CHEVRON_MASK} center / contain no-repeat;
+      mask: ${CHEVRON_MASK} center / contain no-repeat;
+    }
+    ${R} .thing.link > .midcol :is(.arrow.up, .arrow.upmod)::before { transform: rotate(-90deg); }
+    ${R} .thing.link > .midcol :is(.arrow.down, .arrow.downmod)::before { transform: rotate(90deg); }
+    ${R} .thing.link > .midcol .arrow.upmod { color: var(--orm-up) !important; }
+    ${R} .thing.link > .midcol .arrow.downmod { color: var(--orm-down) !important; }
     ${R} .thing.link > .midcol .score { font-size: 14px !important; color: var(--orm-text) !important; margin: 0 !important; width: auto !important; }
     ${R} .thing.link > .midcol.likes .score { color: var(--orm-up) !important; }
     ${R} .thing.link > .midcol.dislikes .score { color: var(--orm-down) !important; }
@@ -203,9 +222,23 @@
     }
     ${R} .thing.link .expando { border-radius: 12px; padding: 10px !important; overflow: hidden; }
     ${R} .thing .expando .res-media-zoomable, ${R} .thing .expando .res-expando-box { margin-left: 0 !important; }
-    ${R} .expando-button { margin: 0 !important; border-radius: 6px !important; opacity: .85; }
-    ${R} .expando-button.collapsed { filter: invert(.88) sepia(.35) hue-rotate(205deg); }
-    ${R} .expando-button.expanded { filter: hue-rotate(150deg) saturate(.7) brightness(1.5); }
+    ${R} .expando-button {
+      margin: 0 !important; width: 28px !important; height: 28px !important; border-radius: 8px !important;
+      border: 1px solid var(--orm-pill) !important; background: var(--orm-surface) !important;
+      filter: none !important; opacity: 1 !important; display: grid !important; place-items: center;
+      font-size: 0 !important; color: var(--orm-link) !important; box-sizing: border-box;
+    }
+    ${R} .expando-button::before {
+      content: ''; width: 16px; height: 16px; background-color: currentColor;
+      -webkit-mask: ${PLUS_MASK} center / contain no-repeat;
+      mask: ${PLUS_MASK} center / contain no-repeat;
+    }
+    ${R} .expando-button.expanded { color: var(--orm-accent) !important; border-color: var(--orm-accent) !important; }
+    ${R} .expando-button.expanded::before {
+      -webkit-mask: ${MINUS_MASK} center / contain no-repeat;
+      mask: ${MINUS_MASK} center / contain no-repeat;
+    }
+    ${R} .expando-button::after { display: none !important; }
 
     ${R} .md { max-width: none !important; font-size: 15px !important; line-height: 1.45 !important; color: var(--orm-text) !important; }
     ${R} .md p, ${R} .md li { font-size: 15px !important; }
@@ -372,22 +405,28 @@
     GM_setValue('subs', Object.fromEntries([...subscribed, ...visited]));
   };
 
+  const fetchIconData = async name => {
+    try {
+      const response = await fetch(`/r/${name}/about.json?raw_json=1`);
+      const json = response.ok ? await response.json() : null;
+      return json?.data?.community_icon || json?.data?.icon_img || '';
+    } catch (error) {
+      console.warn('[old-reddit-mobile] subreddit icon failed', error);
+      return null;
+    }
+  };
+
   const fetchIcon = async key => {
     const subs = GM_getValue('subs', {});
     if (!subs[key] || subs[key].iconChecked) return subs[key]?.icon || '';
-    try {
-      const response = await fetch(`/r/${subs[key].name}/about.json?raw_json=1`);
-      const json = response.ok ? await response.json() : null;
-      const current = GM_getValue('subs', {});
-      if (!current[key]) return '';
-      current[key].icon = json?.data?.community_icon || json?.data?.icon_img || '';
-      current[key].iconChecked = true;
-      GM_setValue('subs', current);
-      return current[key].icon;
-    } catch (error) {
-      console.warn('[old-reddit-mobile] subreddit icon failed', error);
-      return '';
-    }
+    const icon = await fetchIconData(subs[key].name);
+    if (icon === null) return '';
+    const current = GM_getValue('subs', {});
+    if (!current[key]) return '';
+    current[key].icon = icon;
+    current[key].iconChecked = true;
+    GM_setValue('subs', current);
+    return icon;
   };
 
   const recordVisit = () => {
@@ -482,9 +521,15 @@
       const value = search.value.trim().replace(/^\/?r\//i, '');
       if (event.key === 'Enter' && value) location.href = `/r/${encodeURIComponent(value)}/`;
     });
+    let searchTimer = null;
+    const rows = [];
+    const initialsByKey = new Map();
     search.addEventListener('input', () => {
-      const query = search.value.trim().toLowerCase();
-      sheet.querySelectorAll('.orm-sub').forEach(row => { row.hidden = !row.dataset.name.includes(query); });
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const query = search.value.trim().toLowerCase();
+        for (const [row, name] of rows) row.hidden = !name.includes(query);
+      }, 120);
     });
     sheet.appendChild(search);
 
@@ -521,27 +566,60 @@
       heading.textContent = text;
       sheet.appendChild(heading);
     };
+    const appendSubRow = (sub, showCount) => {
+      const row = subRow(sub.name, sub.icon, showCount ? sub.count : 0);
+      const key = row.dataset.name;
+      rows.push([row, key]);
+      const initial = row.querySelector('.orm-initial');
+      if (initial) {
+        const list = initialsByKey.get(key);
+        if (list) list.push(initial);
+        else initialsByKey.set(key, [initial]);
+      }
+      sheet.appendChild(row);
+    };
     if (visited.length) section('Most visited');
-    visited.forEach(sub => sheet.appendChild(subRow(sub.name, sub.icon, sub.count)));
+    visited.forEach(sub => appendSubRow(sub, true));
     if (subscribed.length) section('Subscribed');
-    subscribed.forEach(sub => sheet.appendChild(subRow(sub.name, sub.icon)));
+    subscribed.forEach(sub => appendSubRow(sub, false));
 
     drawer.appendChild(sheet);
     document.body.appendChild(drawer);
-    loadMissingIcons(subs.filter(sub => !sub.iconChecked).map(sub => sub.name.toLowerCase()));
+    loadMissingIcons(drawer, subs.filter(sub => !sub.iconChecked).map(sub => [sub.name.toLowerCase(), sub.name]), initialsByKey);
   };
 
-  const loadMissingIcons = async keys => {
-    for (const key of keys) {
-      if (!document.getElementById('orm-drawer')) return;
-      const icon = await fetchIcon(key);
-      if (!icon) continue;
-      document.querySelectorAll(`#orm-drawer .orm-sub[data-name="${key}"] .orm-initial`).forEach(initial => {
-        const img = document.createElement('img');
-        img.src = icon;
-        img.alt = '';
-        initial.replaceWith(img);
-      });
+  const loadMissingIcons = async (drawer, entries, initialsByKey) => {
+    const updates = new Map();
+    const flushUpdates = () => {
+      if (!updates.size) return;
+      const current = GM_getValue('subs', {});
+      for (const [key, icon] of updates) {
+        if (!current[key]) continue;
+        current[key].icon = icon;
+        current[key].iconChecked = true;
+      }
+      GM_setValue('subs', current);
+      updates.clear();
+    };
+    try {
+      for (const [key, name] of entries) {
+        if (!drawer.isConnected) return;
+        const icon = await fetchIconData(name);
+        if (icon === null) continue;
+        updates.set(key, icon);
+        if (updates.size >= 10) flushUpdates();
+        if (!drawer.isConnected) return;
+        if (!icon) continue;
+        for (const initial of initialsByKey.get(key) || []) {
+          const img = document.createElement('img');
+          img.src = icon;
+          img.loading = 'lazy';
+          img.alt = '';
+          initial.replaceWith(img);
+        }
+      }
+    } finally {
+      flushUpdates();
     }
   };
 
@@ -551,8 +629,9 @@
     const button = document.createElement('button');
     button.id = 'orm-fab';
     button.type = 'button';
-    button.textContent = '☰';
+    button.innerHTML = MENU_SVG;
     button.title = 'Subreddits';
+    button.setAttribute('aria-label', 'Subreddits');
     button.addEventListener('click', openDrawer);
     document.body.appendChild(button);
     document.addEventListener('keydown', event => event.key === 'Escape' && closeDrawer());
@@ -713,7 +792,14 @@
     if (document.body.classList.contains('comments-page')) return;
     queuePreviews();
     const table = document.getElementById('siteTable')?.parentElement;
-    if (table) new MutationObserver(queuePreviews).observe(table, { childList: true, subtree: true });
+    const isPreviewMutation = records => records.every(record => {
+      if (record.target instanceof Element && record.target.closest('.orm-preview, .orm-snippet')) return true;
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element) || (!node.matches('.orm-preview, .orm-snippet') && !node.closest('.orm-preview, .orm-snippet'))) return false;
+      }
+      return record.removedNodes.length === 0;
+    });
+    if (table) new MutationObserver(records => { if (!isPreviewMutation(records)) queuePreviews(); }).observe(table, { childList: true, subtree: true });
   };
 
   if (document.readyState === 'loading') {
